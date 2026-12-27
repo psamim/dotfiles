@@ -1,5 +1,5 @@
 {
-  description = "Samim's reproducible Home Manager config (NixOS distrobox)";
+  description = "Samim's reproducible Home Manager configuration";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -28,7 +28,7 @@
 
     mkHome = {
       username,
-      homeDirectory ? "/var/home/${username}",
+      homeDirectory ? "/home/${username}",
       dotfilesDir ? "${homeDirectory}/.dotfiles",
     }:
       home-manager.lib.homeManagerConfiguration {
@@ -40,7 +40,14 @@
       };
   in {
     homeConfigurations = {
-      samim = mkHome {username = "samim";};
+      # Current host (Fedora Kinoite uses /var/home; /home is a symlink to it).
+      samim = mkHome {
+        username = "samim";
+        homeDirectory = "/var/home/samim";
+      };
+
+      # Standard Linux layout for other distributions.
+      samim-standard = mkHome {username = "samim";};
     };
 
     formatter.${system} = pkgs.alejandra;

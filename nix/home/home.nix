@@ -8,7 +8,8 @@
   ...
 }: let
   # Standalone fontconfig config for Nix-built apps: on non-NixOS there is no
-  # /etc/fonts/fonts.conf for Nix's fontconfig to load by default.
+  # /etc/fonts/fonts.conf for Nix's fontconfig to load by default. Include
+  # standard FHS host font directories as well as fonts from the HM profile.
   fontconfigFile = pkgs.makeFontsConf {
     fontDirectories = [
       "${config.home.profileDirectory}/share/fonts"
@@ -67,8 +68,8 @@ in {
 
   # Standalone Home Manager on non-NixOS doesn't source hm-session-vars.sh in
   # login shells; do it for bash (.bash_profile takes precedence over .profile)
-  # and zsh so GUI apps launched via distrobox-enter inherit FONTCONFIG_FILE
-  # and other HM session variables.
+  # and zsh so GUI apps launched from the desktop session inherit
+  # FONTCONFIG_FILE and other HM session variables.
   home.file.".profile".text = sourceHmVars;
   home.file.".zprofile".text = sourceHmVars;
   home.file.".bash_profile" = {
@@ -76,6 +77,8 @@ in {
       if [ -f "$HOME/.bashrc" ]; then . "$HOME/.bashrc"; fi
       if [ -f "$HOME/.nix-profile/etc/profile.d/nix.sh" ]; then
         . "$HOME/.nix-profile/etc/profile.d/nix.sh"
+      elif [ -f "/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh" ]; then
+        . "/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
       fi
       ${sourceHmVars}
     '';
@@ -90,7 +93,8 @@ in {
     hledger
   ];
 
-  # distrobox-export searches only /usr/share/icons and misses nix icons
+  # Desktop environments may only scan ~/.local/share/icons and not the Nix
+  # profile's XDG data dirs, so expose package icons there.
   home.activation.exportNixIcons = lib.hm.dag.entryAfter ["onFilesChange"] ''
     export PATH="${lib.makeBinPath [pkgs.coreutils pkgs.findutils]}:$PATH"
     iconSrc="${iconsEnv}/share/icons/hicolor"
@@ -110,15 +114,23 @@ in {
     fc-cache -f >/dev/null 2>&1 || true
   '';
 
-  # Refresh host desktop/icon caches after exporting app entries/icons.
-  home.activation.refreshHostDesktopCaches = lib.hm.dag.entryAfter ["exportNixIcons" "exportEmacsDesktop" "exportGhosttyDesktop"] ''
+  # Refresh host desktop/icon caches after linking native desktop entries and
+  # exporting icons. Commands absent on a given distribution are skipped.
+  home.activation.refreshHostDesktopCaches = lib.hm.dag.entryAfter ["exportNixIcons"] ''
     export PATH="${lib.makeBinPath [pkgs.coreutils]}:$PATH"
-    if command -v distrobox-host-exec >/dev/null 2>&1; then
-      distrobox-host-exec gtk-update-icon-cache -f "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
-      distrobox-host-exec update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
-      distrobox-host-exec kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
-      # Make running KDE/Plasma icon loaders reopen the updated icon theme cache.
-      distrobox-host-exec gdbus emit --session --object-path /KIconLoader \
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+      gtk-update-icon-cache -f "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+    fi
+    if command -v update-desktop-database >/dev/null 2>&1; then
+      update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+    fi
+    # KDE/Plasma-specific: refresh its service cache and notify running icon
+    # loaders. This is a no-op on desktops that don't provide these commands.
+    if command -v kbuildsycoca6 >/dev/null 2>&1; then
+      kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+    fi
+    if command -v gdbus >/dev/null 2>&1 && [ -n "''${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+      gdbus emit --session --object-path /KIconLoader \
         --signal org.kde.KIconLoader.iconChanged 0 >/dev/null 2>&1 || true
     fi
   '';

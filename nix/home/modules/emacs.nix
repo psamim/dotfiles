@@ -10,9 +10,10 @@
   emacs = pkgs.emacs-gtk;
   emacsDesktop = "${emacs}/share/applications/emacs.desktop";
 
-  # GUI apps launched via distrobox-enter inherit the host session's
-  # FONTCONFIG_FILE, which can go stale after a Home Manager switch. Source the
-  # current session vars before starting Emacs so Nix-installed fonts are found.
+  # GUI apps launched from the desktop session do not source shell profiles,
+  # and the session's FONTCONFIG_FILE can go stale after a Home Manager
+  # switch. Source the current session vars before starting Emacs so
+  # Nix-installed fonts are found.
   emacsWrapped = pkgs.symlinkJoin {
     name = "emacs-${emacs.version}-wrapped";
     paths = [emacs];
@@ -41,9 +42,9 @@
   iosevka = pkgs.iosevka-bin;
   iosevkaEtoile = pkgs.iosevka-bin.override {variant = "Etoile";};
 
-  # The host application menu does not include ~/.nix-profile/bin in PATH, so
-  # the exported entry must invoke Emacs by absolute path inside the container.
-  emacsExportDesktop = pkgs.runCommand "emacs-export.desktop" {} ''
+  # The desktop environment does not include ~/.nix-profile/bin in PATH, so
+  # the entry invokes the wrapped Emacs by absolute store path.
+  emacsDesktopFile = pkgs.runCommand "emacs.desktop" {} ''
     mkdir -p $out/share/applications
     cp ${emacsDesktop} $out/share/applications/emacs.desktop
     substituteInPlace $out/share/applications/emacs.desktop \
@@ -61,6 +62,10 @@ in {
     mikhak
   ];
 
+  # Install a native, self-contained desktop entry in the user application
+  # directory; no container export is involved.
+  xdg.dataFile."applications/emacs.desktop".source = "${emacsDesktopFile}/share/applications/emacs.desktop";
+
   # Link Doom's private config directory.
   home.file.".doom.d" = {
     source = mkLink "doom";
@@ -71,7 +76,7 @@ in {
   home.activation.installDoom = lib.hm.dag.entryAfter ["onFilesChange"] ''
     export PATH="${lib.makeBinPath [emacs pkgs.git pkgs.ripgrep pkgs.fd pkgs.coreutils pkgs.gnutar pkgs.gzip pkgs.findutils]}:/usr/bin:/bin:$PATH"
     # Use plain HTTPS for Doom's public clones; the dotfiles gitconfig rewrites
-    # GitHub HTTPS URLs to SSH, which is unavailable in this container.
+    # GitHub HTTPS URLs to SSH, which may not be available during activation.
     export GIT_CONFIG_GLOBAL=/dev/null
 
     if [ ! -x "$HOME/.emacs.d/bin/doom" ]; then
@@ -82,13 +87,5 @@ in {
 
     "$HOME/.emacs.d/bin/doom" sync \
       || echo "Doom sync failed; run ~/.emacs.d/bin/doom sync manually." >&2
-  '';
-
-  # Export Emacs to the host application menu, similar to Ghostty.
-  home.activation.exportEmacsDesktop = lib.hm.dag.entryAfter ["onFilesChange"] ''
-    export PATH="${lib.makeBinPath [pkgs.coreutils pkgs.gnused pkgs.gnugrep pkgs.findutils]}:/usr/bin:/bin:$PATH"
-    if command -v distrobox-export >/dev/null 2>&1 && [ -f "${emacsExportDesktop}/share/applications/emacs.desktop" ]; then
-      distrobox-export --app "${emacsExportDesktop}/share/applications/emacs.desktop" --export-label " (nix)" || true
-    fi
   '';
 }

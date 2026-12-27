@@ -1,6 +1,7 @@
 # Nix (flakes + Home Manager) for this dotfiles repo
 
-Flake-based, reproducible Home Manager setup for using this repo.
+Flake-based, reproducible Home Manager setup for using this repo. Nix is
+installed directly on the host; no distrobox container is required.
 
 Configs are linked into `$HOME` via out-of-store symlinks (not copied into
 the Nix store). Editing files in this repo takes effect immediately, and
@@ -14,14 +15,47 @@ Initialize the git submodules used by the configs (from the repo root):
 git submodule update --init --recursive zgen tpm
 ```
 
-Inside the `nix`:
+Install Nix with flakes enabled on the host. The
+[Determinate Nix installer](https://github.com/DeterminateSystems/nix-installer)
+is one option:
 
-- Nix with flakes enabled (the `nix-toolbox` image already has
-  `experimental-features = nix-command flakes`)
-- Home Manager available (`home-manager` is already present; otherwise use
-  `nix run home-manager -- ...`)
+```sh
+curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix \
+  | sh -s -- install
+```
+
+### Fedora Kinoite / Silverblue (composefs root)
+
+The Nix store needs `/nix` to be writable. On an OSTree/composefs system,
+enable a transient root and track the config file, then reboot before
+running the installer:
+
+```sh
+sudo mkdir -p /etc/ostree
+sudo tee /etc/ostree/prepare-root.conf >/dev/null <<'EOF'
+[composefs]
+enabled = yes
+
+[root]
+transient = true
+EOF
+sudo rpm-ostree initramfs-etc --track=/etc/ostree/prepare-root.conf
+```
+
+This step is only needed on Fedora Atomic/Kinoite hosts; other distributions
+can install Nix normally.
 
 ## Usage
+
+For the first switch (before Home Manager itself is installed in the user
+profile), run it through Nix:
+
+```sh
+cd ~/.dotfiles/nix
+nix run github:nix-community/home-manager -- switch --flake .#samim
+```
+
+After that, `home-manager` from the managed profile can be used directly:
 
 ```sh
 cd ~/.dotfiles/nix
@@ -34,26 +68,29 @@ Build without applying:
 home-manager build --flake .#samim
 ```
 
-## Distrobox
+## Host paths and portability
 
-### Create the `nix` distrobox
+`mkHome` in `flake.nix` accepts `username`, `homeDirectory` and `dotfilesDir`.
+The default home directory is `/home/<username>`.
+
+- `.#samim` is configured for this host's Fedora Kinoite home directory
+  (`/var/home/samim`).
+- `.#samim-standard` uses the standard Linux `/home/samim` layout, suitable
+  for other distributions.
+
+On a different host or username, edit or extend `homeConfigurations` in
+`flake.nix` with the appropriate `username` and `homeDirectory`.
+
+Desktop entries for Emacs and Ghostty are installed natively into
+`~/.local/share/applications`, with icons staged under
+`~/.local/share/icons/hicolor`; nothing relies on `distrobox-export`.
+Home Manager also manages the native user Syncthing service. Its existing
+config in `~/.local/state/syncthing/` is preserved; the UI listens at
+<http://127.0.0.1:8384/>. Check it with:
 
 ```sh
-distrobox create --name nix --image ghcr.io/thrix/nix-toolbox:44 \
-  --init --additional-packages systemd
+systemctl --user status syncthing.service
 ```
-
-`--init` enables systemd inside the container; `--additional-packages systemd`
-is needed because the `nix-toolbox` image does not ship systemd.
-
-### Set default shell
-  ```sh
-  distrobox enter nix -- bash -lc '
-    grep -qxF /var/home/samim/.local/bin/zsh /etc/shells ||
-      sudo sh -c "echo /var/home/samim/.local/bin/zsh >> /etc/shells"
-    sudo chsh -s /var/home/samim/.local/bin/zsh samim
-  '
-  ```
 
 ## Updating
 

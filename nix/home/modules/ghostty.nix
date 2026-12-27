@@ -15,9 +15,9 @@
     then inputs.nixgl.packages.${pkgs.stdenv.hostPlatform.system}.nixGLIntel
     else null;
 
-  # The Nix-built ghostty needs
-  # a GL/EGL bridge to the host GPU. nixGLIntel provides that. Wrap so a plain
-  # `ghostty` works from the shell/desktop.
+  # The Nix-built ghostty needs a GL/EGL bridge to the host GPU on non-NixOS
+  # Linux distributions. nixGLIntel provides that. Wrap so a plain `ghostty`
+  # works from the shell and the desktop entry.
   ghosttyPkg =
     if isLinux && hasNixGL
     then
@@ -32,6 +32,16 @@
         '';
       }
     else pkgs.ghostty;
+
+  # The desktop environment does not include ~/.nix-profile/bin in PATH, so
+  # invoke Ghostty by absolute store path in the native desktop entry.
+  ghosttyDesktopFile = pkgs.runCommand "ghostty.desktop" {} ''
+    mkdir -p $out/share/applications
+    cp ${ghosttyPkg}/share/applications/com.mitchellh.ghostty.desktop $out/share/applications/com.mitchellh.ghostty.desktop
+    substituteInPlace $out/share/applications/com.mitchellh.ghostty.desktop \
+      --replace-fail 'Exec=ghostty' 'Exec=${ghosttyPkg}/bin/ghostty' \
+      --replace-fail 'DBusActivatable=true' 'DBusActivatable=false'
+  '';
 in {
   home.packages =
     [
@@ -48,11 +58,6 @@ in {
   xdg.configFile."ghostty/config".source = mkLink "ghostty/config";
   xdg.configFile."ghostty/shaders".source = mkLink "ghostty/shaders";
 
-  # Export Ghostty to the host application menu, similar to Emacs.
-  home.activation.exportGhosttyDesktop = lib.hm.dag.entryAfter ["onFilesChange"] ''
-    export PATH="${lib.makeBinPath [pkgs.coreutils pkgs.gnused pkgs.gnugrep pkgs.findutils]}:/usr/bin:/bin:$PATH"
-    if command -v distrobox-export >/dev/null 2>&1 && [ -f "${ghosttyPkg}/share/applications/com.mitchellh.ghostty.desktop" ]; then
-      distrobox-export --app "${ghosttyPkg}/share/applications/com.mitchellh.ghostty.desktop" --export-label " (nix)" || true
-    fi
-  '';
+  # Install a native desktop entry in the user application directory.
+  xdg.dataFile."applications/com.mitchellh.ghostty.desktop".source = "${ghosttyDesktopFile}/share/applications/com.mitchellh.ghostty.desktop";
 }
