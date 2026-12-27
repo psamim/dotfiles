@@ -91,6 +91,7 @@ in {
     unzip
     opencode
     hledger
+    bat
   ];
 
   # Desktop environments may only scan ~/.local/share/icons and not the Nix
