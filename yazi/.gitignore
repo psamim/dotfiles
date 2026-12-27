@@ -1,0 +1,3 @@
+# Installed by `ya pkg install` from package.toml (see nix README / HM activation).
+plugins/
+flavors/

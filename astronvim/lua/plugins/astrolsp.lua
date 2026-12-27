@@ -76,6 +76,13 @@ return {
     -- client specific configuration can also go in `lsp/` in your configuration root (see `:h lsp-config`)
     config = {
       -- ["*"] = { capabilities = {} }, -- modify default LSP client settings such as capabilities
+      nixd = {
+        settings = {
+          nixd = {
+            formatting = { command = { "alejandra" } },
+          },
+        },
+      },
       -- Projects with TypeScript 7 use tsc. All other projects use vtsls.
       tsc = {
         root_dir = function(bufnr, on_dir)

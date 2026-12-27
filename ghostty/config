@@ -18,7 +18,7 @@ macos-option-as-alt = true
 background-image = ~/.config/kitty/background.png
 
 # Scrollback
-scrollback-limit = 10000000
+scrollback-limit-bytes = 10000000
 
 # Cursor
 cursor-style = block
@@ -27,6 +27,9 @@ custom-shader = shaders/cursor_tail.glsl
 
 # Mouse
 mouse-hide-while-typing = true
+
+# Shell: look up `zsh` in PATH (works on Nix/distrobox, Arch, macOS).
+command = zsh
 
 # Misc
 copy-on-select = false

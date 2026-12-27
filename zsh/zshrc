@@ -61,9 +61,11 @@ if ! zgen saved; then
     zgen save
 fi
 
-export FZF_BASE="/usr/bin/fzf"
+# OMZ fzf plugin needs FZF_BASE for completions/key-bindings.
+[[ -d "$HOME/.nix-profile/share/fzf" ]] && export FZF_BASE="$HOME/.nix-profile/share/fzf"
 
 _zsh_autosuggest_strategy_histdb_top_here() {
+    (( $+functions[_histdb_query] && $+functions[sql_escape] )) || return 1
     local query="select commands.argv from
 history left join commands on history.command_id = commands.rowid
 left join places on history.place_id = places.rowid
@@ -73,7 +75,10 @@ group by commands.argv order by count(*) desc limit 1"
     suggestion=$(_histdb_query "$query")
 }
 
-ZSH_AUTOSUGGEST_STRATEGY=histdb_top_here
+# Only use histdb strategy when histdb is loaded.
+if (( $+functions[_histdb_query] )); then
+  ZSH_AUTOSUGGEST_STRATEGY=(histdb_top_here)
+fi
 
 # Zaw
 zstyle ':filter-select' max-lines 6 # use $LINES - 4 for filter-select
@@ -132,6 +137,7 @@ export PATH=$PATH:$HOME/.cargo/bin
 export PATH=$PATH:$HOME/.emacs.d/bin
 export PATH=$PATH:$HOME/.doom.d/bin
 export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
+export PATH="$HOME/.nix-profile/bin:$PATH"
 
 alias vim=nvim
 alias vi=nvim
