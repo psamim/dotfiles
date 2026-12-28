@@ -8,21 +8,6 @@
   mkLink = path: config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/${path}";
 
   emacs = pkgs.emacs-gtk;
-  emacsDesktop = "${emacs}/share/applications/emacs.desktop";
-
-  # GUI apps launched from the desktop session do not source shell profiles,
-  # and the session's FONTCONFIG_FILE can go stale after a Home Manager
-  # switch. Source the current session vars before starting Emacs so
-  # Nix-installed fonts are found.
-  emacsWrapped = pkgs.symlinkJoin {
-    name = "emacs-${emacs.version}-wrapped";
-    paths = [emacs];
-    nativeBuildInputs = [pkgs.makeWrapper];
-    postBuild = ''
-      wrapProgram $out/bin/emacs \
-        --run 'if [ -f "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh" ]; then . "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"; fi'
-    '';
-  };
 
   mikhak = pkgs.stdenvNoCC.mkDerivation rec {
     pname = "mikhak-font";
@@ -41,30 +26,18 @@
 
   iosevka = pkgs.iosevka-bin;
   iosevkaEtoile = pkgs.iosevka-bin.override {variant = "Etoile";};
-
-  # The desktop environment does not include ~/.nix-profile/bin in PATH, so
-  # the entry invokes the wrapped Emacs by absolute store path.
-  emacsDesktopFile = pkgs.runCommand "emacs.desktop" {} ''
-    mkdir -p $out/share/applications
-    cp ${emacsDesktop} $out/share/applications/emacs.desktop
-    substituteInPlace $out/share/applications/emacs.desktop \
-      --replace-fail 'Exec=emacs %F' 'Exec=${emacsWrapped}/bin/emacs %F'
-  '';
 in {
   home.packages = with pkgs; [
-    emacsWrapped
+    emacs
     ripgrep
     fd
     pandoc
+    dejavu_fonts
     nerd-fonts.symbols-only
     iosevka
     iosevkaEtoile
     mikhak
   ];
-
-  # Install a native, self-contained desktop entry in the user application
-  # directory; no container export is involved.
-  xdg.dataFile."applications/emacs.desktop".source = "${emacsDesktopFile}/share/applications/emacs.desktop";
 
   # Link Doom's private config directory.
   home.file.".doom.d" = {

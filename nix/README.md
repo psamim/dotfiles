@@ -1,7 +1,6 @@
 # Nix (flakes + Home Manager) for this dotfiles repo
 
-Flake-based, reproducible Home Manager setup for using this repo. Nix is
-installed directly on the host; no distrobox container is required.
+Flake-based, reproducible Home Manager setup for using this repo.
 
 Configs are linked into `$HOME` via out-of-store symlinks (not copied into
 the Nix store). Editing files in this repo takes effect immediately, and
@@ -60,36 +59,6 @@ After that, `home-manager` from the managed profile can be used directly:
 ```sh
 cd ~/.dotfiles/nix
 home-manager switch --flake .#samim
-```
-
-Build without applying:
-
-```sh
-home-manager build --flake .#samim
-```
-
-## Host paths and portability
-
-`mkHome` in `flake.nix` accepts `username`, `homeDirectory` and `dotfilesDir`.
-The default home directory is `/home/<username>`.
-
-- `.#samim` is configured for this host's Fedora Kinoite home directory
-  (`/var/home/samim`).
-- `.#samim-standard` uses the standard Linux `/home/samim` layout, suitable
-  for other distributions.
-
-On a different host or username, edit or extend `homeConfigurations` in
-`flake.nix` with the appropriate `username` and `homeDirectory`.
-
-Desktop entries for Emacs and Ghostty are installed natively into
-`~/.local/share/applications`, with icons staged under
-`~/.local/share/icons/hicolor`; nothing relies on `distrobox-export`.
-Home Manager also manages the native user Syncthing service. Its existing
-config in `~/.local/state/syncthing/` is preserved; the UI listens at
-<http://127.0.0.1:8384/>. Check it with:
-
-```sh
-systemctl --user status syncthing.service
 ```
 
 ## Updating
