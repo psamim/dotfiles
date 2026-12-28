@@ -36,5 +36,7 @@
     unzip
     hledger
     bat
+    gnumake
+    gnupg
   ];
 }

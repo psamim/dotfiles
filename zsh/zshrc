@@ -152,6 +152,9 @@ alias xclip='xclip -selection clipboard'
 alias magit='emacsclient -nw -e \(magit-status\)'
 alias tags="grep -orh '@.*' ~/Notes/journal | sort | uniq -c"
 alias ledger="ledger --pedantic --explicit --strict"
+if ! command -v docker >/dev/null 2>&1; then
+  alias docker=podman
+fi
 alias dc=docker-compose
 alias gp='git push'
 alias gl='git pull'
