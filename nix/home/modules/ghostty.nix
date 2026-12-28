@@ -38,19 +38,18 @@
             substitute "$src" "$f" \
               --replace-fail '${pkgs.ghostty}/bin/ghostty' "$out/bin/ghostty"
           done
-          substituteInPlace $out/share/dbus-1/services/com.mitchellh.ghostty.service \
-            --replace-fail 'SystemdService=app-com.mitchellh.ghostty.service' ""
         '';
       }
     else pkgs.ghostty;
 in {
-  home.packages =
-    [
-      ghosttyPkg
-    ]
-    ++ lib.optionals isLinux [
-      pkgs.nerd-fonts.iosevka
-    ];
+  programs.ghostty = {
+    enable = true;
+    package = ghosttyPkg;
+  };
+
+  home.packages = lib.optionals isLinux [
+    pkgs.nerd-fonts.iosevka
+  ];
 
   xdg.configFile."ghostty/config".source = mkLink "ghostty/config";
   xdg.configFile."ghostty/shaders".source = mkLink "ghostty/shaders";
