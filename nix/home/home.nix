@@ -1,9 +1,7 @@
 {
-  config,
   pkgs,
   username,
   homeDirectory,
-  dotfilesDir,
   ...
 }: {
   imports = [
@@ -16,6 +14,8 @@
     ./modules/git.nix
     ./modules/emacs.nix
     ./modules/syncthing.nix
+    ./modules/agents.nix
+    ./modules/kanata.nix
   ];
 
   home.username = username;
@@ -34,7 +34,6 @@
     git
     curl
     unzip
-    opencode
     hledger
     bat
   ];

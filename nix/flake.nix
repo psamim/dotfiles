@@ -14,6 +14,11 @@
       url = "github:nix-community/nixGL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    workmux = {
+      url = "github:raine/workmux/v0.1.290";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
