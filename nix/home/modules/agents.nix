@@ -1,15 +1,30 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   dotfilesDir,
   ...
-}: {
+}: let
+  workmuxVersion = "0.1.290";
+  workmux = pkgs.stdenvNoCC.mkDerivation {
+    pname = "workmux";
+    version = workmuxVersion;
+    src = pkgs.fetchurl {
+      url = "https://github.com/raine/workmux/releases/download/v${workmuxVersion}/workmux-linux-amd64.tar.gz";
+      hash = "sha256-xvw6meyJk2dO+0csPMe7NtXaardo3g2RqDiAAQARCk0=";
+    };
+    sourceRoot = ".";
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 workmux $out/bin/workmux
+      runHook postInstall
+    '';
+  };
+in {
   home.packages = with pkgs; [
     opencode
     tuicr
-  ] ++ [inputs.workmux.packages.${pkgs.stdenv.hostPlatform.system}.default];
+  ] ++ [workmux];
 
   home.file = {
     ".claude/CLAUDE.md" = {

@@ -79,8 +79,7 @@
       "inputs": {
         "home-manager": "home-manager",
         "nixgl": "nixgl",
-        "nixpkgs": "nixpkgs",
-        "workmux": "workmux"
+        "nixpkgs": "nixpkgs"
       }
     },
     "systems": {
@@ -95,27 +94,6 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
-        "type": "github"
-      }
-    },
-    "workmux": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797890340,
-        "narHash": "sha256-E3BjQ9MSd8AYyuHo/BnNxFvAqRwURxGiysYN/SBxHfg=",
-        "owner": "raine",
-        "repo": "workmux",
-        "rev": "ed6f3ac961a3ffb132f547fbc3e72603a8322250",
-        "type": "github"
-      },
-      "original": {
-        "owner": "raine",
-        "ref": "v0.1.290",
-        "repo": "workmux",
         "type": "github"
       }
     }

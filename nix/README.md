@@ -44,6 +44,22 @@ sudo rpm-ostree initramfs-etc --track=/etc/ostree/prepare-root.conf
 This step is only needed on Fedora Atomic/Kinoite hosts; other distributions
 can install Nix normally.
 
+### Kanata
+
+Kanata's user service needs read access to `/dev/input/event*` and write
+access to `/dev/uinput`. Fedora's `70-uaccess.rules` does not tag keyboards
+with `uaccess`, so add a udev rule for both:
+
+```sh
+sudo tee /etc/udev/rules.d/71-kanata-uaccess.rules >/dev/null <<'EOF'
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"
+EOF
+sudo udevadm control --reload
+sudo udevadm trigger --subsystem-match=input --action=add
+systemctl --user restart kanata.service
+```
+
 ## Usage
 
 For the first switch (before Home Manager itself is installed in the user
