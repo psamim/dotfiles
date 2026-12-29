@@ -233,6 +233,31 @@
         (set-frame-parameter nil 'alpha '(94 . 94))
       (set-frame-parameter nil 'alpha '(100 . 100)))))
 
+;; Emacs flattens SVG transparency onto the face background, which shows
+;; as an opaque rectangle on transparent frames.  A heuristic mask makes
+;; the flattened background pixels transparent again.  The mask is binary,
+;; so partial alpha is still lost.
+(defun psamim/svg-transparent-mask (args)
+  "Add a heuristic mask to SVG image specs in ARGS."
+  (let* ((data (nth 0 args))
+         (type (nth 1 args))
+         (props (nthcdr 3 args))
+         (svg? (or (eq type 'svg)
+                   (and (null type)
+                        (stringp data)
+                        (or (string-match-p "\\.svg\\'" data)
+                            (string-match-p "\\`\\s-*<\\(\\?xml\\|svg\\)"
+                                            data))))))
+    (if (and svg?
+             (not (plist-member props :mask))
+             (not (stringp (plist-get props :background))))
+        (append (list (nth 0 args) (nth 1 args) (nth 2 args))
+                (list :mask 'heuristic)
+                props)
+      args)))
+
+(advice-add 'create-image :filter-args #'psamim/svg-transparent-mask)
+
 (add-to-list 'default-frame-alist '(drag-internal-border . 1))
 (add-to-list 'default-frame-alist '(internal-border-width . 5))
 (add-to-list 'default-frame-alist '(ns-transparent-titlebar . t))
