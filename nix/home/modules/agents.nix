@@ -2,9 +2,38 @@
   config,
   lib,
   pkgs,
+  inputs,
   dotfilesDir,
   ...
 }: let
+  sbx = inputs.agent-sandbox.lib.${pkgs.stdenv.hostPlatform.system};
+
+  opencodeSandboxed = sbx.mkSandbox {
+    pkg = pkgs.opencode;
+    binName = "opencode";
+    outName = "opencode-sandboxed";
+    allowedPackages = sbx.commonTools;
+    rwDirs = [
+      "$HOME/.config/opencode"
+      "$HOME/.local/share/opencode"
+      "$HOME/.local/state/opencode"
+      "$HOME/.cache/opencode"
+    ];
+    roDirs = ["${dotfilesDir}/agents"];
+    # env = {
+    #   GITHUB_TOKEN = "\${GITHUB_TOKEN:-}";
+    #   GIT_AUTHOR_NAME = "Samim Pezeshki";
+    #   GIT_AUTHOR_EMAIL = "psamim@gmail.com";
+    #   GIT_COMMITTER_NAME = "Samim Pezeshki";
+    #   GIT_COMMITTER_EMAIL = "psamim@gmail.com";
+    # };
+    # allowedDomains = {
+    #   "github.com" = "*";
+    #   "api.github.com" = ["GET" "HEAD"];
+    #   "raw.githubusercontent.com" = ["GET" "HEAD"];
+    # };
+  };
+
   workmuxVersion = "0.1.290";
   workmux = pkgs.stdenvNoCC.mkDerivation {
     pname = "workmux";
@@ -21,10 +50,11 @@
     '';
   };
 in {
-  home.packages = with pkgs; [
-    opencode
-    tuicr
-  ] ++ [workmux];
+  home.packages = with pkgs;
+    [
+      tuicr
+    ]
+    ++ [workmux opencodeSandboxed];
 
   home.file = {
     ".claude/CLAUDE.md" = {
