@@ -13,6 +13,7 @@ local specs = {
 
   -- Languages
   { import = "astrocommunity.pack.lua" },
+  { import = "astrocommunity.pack.bash" },
   { import = "astrocommunity.pack.nix" },
   { import = "astrocommunity.pack.typescript" },
   { import = "astrocommunity.pack.php" },
