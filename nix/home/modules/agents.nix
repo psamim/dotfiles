@@ -20,6 +20,7 @@
       "$HOME/.cache/opencode"
     ];
     roDirs = ["${dotfilesDir}/agents"];
+    maskedDirs = ["$PWD/.secrets"];
     # env = {
     #   GITHUB_TOKEN = "\${GITHUB_TOKEN:-}";
     #   GIT_AUTHOR_NAME = "Samim Pezeshki";
